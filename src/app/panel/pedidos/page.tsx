@@ -14,7 +14,7 @@ export default async function Pedidos() {
   ]);
   return (
     <>
-      <div className="h1"><div><div className="eyebrow">Pedidos</div><h1>Pedidos de la semana</h1></div></div>
+      <div className="h1"><div><div className="eyebrow">Pedidos</div><h1>Pedidos de la semana</h1></div>{puedeEditar && <a className="btn btn-p" href="/panel/fabrica">Pasar a fábrica</a>}</div>
       <p className="hint">Los pedidos nuevos aparecen solos. Avanzá cada uno de columna a medida que se arma y se entrega. El cliente ve el mismo estado en su link.{puedeEditar ? ' Con “Editar productos” podés agregar o sacar cosas de un pedido en cualquier columna.' : ''}</p>
       <Kanban inicial={(data ?? []) as PedidoK[]} productos={(prods ?? []) as Producto[]} puedeEditar={puedeEditar} />
     </>
