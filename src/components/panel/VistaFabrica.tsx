@@ -1,5 +1,5 @@
 import { faltaCobrar, fmt, num, pagadoAntes, sinMarcaPago } from '@/lib/tienda';
-import { cargaPorProducto, detalleCarga, fechaLarga, totalCarga, type LineaPedido } from '@/lib/fabrica';
+import { cargaPorProducto, detalleCarga, fechaLarga, totalHormas, type LineaPedido } from '@/lib/fabrica';
 import { AccionesFabrica, ImprimirSolo, MostrarPrivado } from './AccionesFabrica';
 
 export type PedidoFabrica = {
@@ -23,18 +23,17 @@ export function VistaFabrica({ fecha, fechas, ps }: { fecha: string; fechas: str
   const nuevos = ps.filter((p) => p.estado === 'Nuevo').map((p) => p.id);
 
   // Texto para mandar a la fábrica por WhatsApp o copiar: pedido por pedido, con el total al final.
-  const kgTxt = (n: number) => n.toLocaleString('es-AR', { maximumFractionDigits: 2 });
   const texto = [
     `Pedidos Tienda Pianura · entrega del ${fechaLarga(fecha)}`,
     `Son ${ps.length} pedido${ps.length === 1 ? '' : 's'}. Por favor armar cada uno por separado y rotular con el número y el nombre.`,
     ...ps.flatMap((p, i) => [
       '',
       `*${i + 1}) Pedido #${p.id} · ${p.cliente?.nombre || 'Sin nombre'}*${p.cliente?.localidad && p.entrega !== 'retiro' ? ` (${p.cliente.localidad})` : ''}`,
-      ...(p.items || []).map((l) => `- ${l.nombre}: ${l.detalle}${num(l.kg) > 0 && !/kg/.test(l.detalle) ? ` (${kgTxt(num(l.kg))} kg)` : ''}`),
+      ...(p.items || []).map((l) => `- ${l.nombre}: ${l.detalle}`),
     ]),
     '',
     '*Total de todos los pedidos*',
-    ...carga.map((c) => `- ${c.nombre}: ${totalCarga(c)}`),
+    ...carga.map((c) => `- ${c.nombre}: ${totalHormas(c)}`),
     '',
     '¡Gracias!',
   ].join('\n');
@@ -44,7 +43,7 @@ export function VistaFabrica({ fecha, fechas, ps }: { fecha: string; fechas: str
       <div className="h1 no-print">
         <div><div className="eyebrow">Pasar a fábrica</div><h1>Pedido de la entrega del {fechaLarga(fecha)}</h1></div>
       </div>
-      <p className="hint no-print">Arma los pedidos de ese día uno por uno, con el rótulo de quién es cada uno, para mandar a la fábrica y que la proveeduría los prepare por separado. Abajo está el total por producto. Los pedidos cancelados no entran.</p>
+      <p className="hint no-print">Arma los pedidos de ese día uno por uno, con el rótulo de quién es cada uno, para mandar a la fábrica y que la proveeduría los prepare por separado. Abajo está el total de cada producto en hormas. Los pedidos cancelados no entran.</p>
       <form className="tools no-print" method="get">
         <div className="field"><label htmlFor="fecha">Día de entrega</label>
           <select id="fecha" name="fecha" defaultValue={fecha}>{fechas.map((f) => <option key={f} value={f}>{fechaLarga(f)}</option>)}</select>
@@ -57,7 +56,7 @@ export function VistaFabrica({ fecha, fechas, ps }: { fecha: string; fechas: str
         <>
           <div className="kpis no-print">
             <div className="kpi"><div className="l">Pedidos</div><div className="v">{ps.length}</div></div>
-            <div className="kpi"><div className="l">Kilos de queso y ricotta</div><div className="v">{kg.toLocaleString('es-AR', { maximumFractionDigits: 2 })} kg</div></div>
+            <div className="kpi"><div className="l">Kilos aprox. de queso y ricotta</div><div className="v">{kg.toLocaleString('es-AR', { maximumFractionDigits: 2 })} kg</div></div>
             <div className="kpi"><div className="l">Sin pasar a fábrica (Nuevo)</div><div className="v">{nuevos.length}</div></div>
           </div>
 
@@ -92,7 +91,7 @@ export function VistaFabrica({ fecha, fechas, ps }: { fecha: string; fechas: str
             <table className="hoja">
               <thead><tr><th>Producto</th><th>Detalle</th><th className="num">Total</th><th className="chk">✓</th></tr></thead>
               <tbody>{carga.map((c) => (
-                <tr key={c.codigo}><td><b>{c.nombre}</b></td><td>{detalleCarga(c)}</td><td className="num">{totalCarga(c)}</td><td className="chk">☐</td></tr>
+                <tr key={c.codigo}><td><b>{c.nombre}</b></td><td>{detalleCarga(c)}</td><td className="num">{totalHormas(c)}</td><td className="chk">☐</td></tr>
               ))}</tbody>
             </table>
             <p className="hint">{ps.length} pedido{ps.length === 1 ? '' : 's'}: {ps.map((p) => `#${p.id}`).join(', ')}</p>

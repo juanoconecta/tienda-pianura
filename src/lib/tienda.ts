@@ -66,23 +66,33 @@ export function tinta(hex: string) {
 export const fmt = (n: number) => '$ ' + Math.round(n).toLocaleString('es-AR');
 const r100 = (n: number) => Math.round(n / 100) * 100;
 
-/** Presentaciones minoristas de un queso: ¼ kg, ½ kg, 1 kg, ½ horma y horma. */
+/** Quesos que la fábrica también despacha en octavos de horma. */
+export const CON_OCTAVO = ['QHO', 'QRE'];
+
+/**
+ * Presentaciones minoristas de un queso. La fábrica despacha por fracción de horma (¼, ½ y entera;
+ * Holanda y Reggianito también ⅛), así que los quesos con peso de horma se venden así.
+ * Los que todavía no tienen peso de horma cargado siguen por ¼ kg, ½ kg y 1 kg.
+ * Con viejas = true se suman las presentaciones por kilo, para recalcular pedidos hechos antes del cambio.
+ */
 export type Presentacion = { k: string; l: string; kg: number; precio: number; aprox?: boolean };
-export function presentaciones(p: Producto): Presentacion[] {
+export function presentaciones(p: Producto, viejas = false): Presentacion[] {
   if (p.unidad !== 'kg' || !p.precio_kg) return [];
-  const a: Presentacion[] = [];
-  if (p.precio_cuarto) a.push({ k: 'c', l: '¼ kg', kg: 0.25, precio: num(p.precio_cuarto) });
-  if (p.precio_medio) a.push({ k: 'm', l: '½ kg', kg: 0.5, precio: num(p.precio_medio) });
-  a.push({ k: 'k', l: '1 kg', kg: 1, precio: num(p.precio_kg) });
+  const porKg: Presentacion[] = [];
+  if (p.precio_cuarto) porKg.push({ k: 'c', l: '¼ kg', kg: 0.25, precio: num(p.precio_cuarto) });
+  if (p.precio_medio) porKg.push({ k: 'm', l: '½ kg', kg: 0.5, precio: num(p.precio_medio) });
+  porKg.push({ k: 'k', l: '1 kg', kg: 1, precio: num(p.precio_kg) });
   const hkg = num(p.kg_horma);
-  if (p.precio_horma && hkg) {
-    if (p.etiqueta_horma === 'Horma entera') {
-      // Media horma: 5 % menos sobre el precio por kg. Horma entera: el precio de la lista (8 % menos).
-      a.push({ k: 'h', l: '½ horma', kg: hkg / 2, precio: r100((hkg / 2) * num(p.precio_kg) * 0.95), aprox: true });
-      a.push({ k: 'H', l: 'Horma entera', kg: hkg, precio: num(p.precio_horma), aprox: true });
-    } else {
-      a.push({ k: 'H', l: p.etiqueta_horma, kg: hkg, precio: num(p.precio_horma), aprox: true });
-    }
+  if (!p.precio_horma || !hkg) return porKg;
+  const a: Presentacion[] = viejas ? [...porKg] : [];
+  if (p.etiqueta_horma === 'Horma entera') {
+    // ⅛ y ¼ de horma: al precio por kg. Media horma: 5 % menos. Horma entera: el precio de la lista (8 % menos).
+    if (CON_OCTAVO.includes(p.codigo)) a.push({ k: 'o', l: '⅛ horma', kg: hkg / 8, precio: r100((hkg / 8) * num(p.precio_kg)), aprox: true });
+    a.push({ k: 'q', l: '¼ horma', kg: hkg / 4, precio: r100((hkg / 4) * num(p.precio_kg)), aprox: true });
+    a.push({ k: 'h', l: '½ horma', kg: hkg / 2, precio: r100((hkg / 2) * num(p.precio_kg) * 0.95), aprox: true });
+    a.push({ k: 'H', l: 'Horma entera', kg: hkg, precio: num(p.precio_horma), aprox: true });
+  } else {
+    a.push({ k: 'H', l: p.etiqueta_horma, kg: hkg, precio: num(p.precio_horma), aprox: true });
   }
   return a;
 }
@@ -150,7 +160,7 @@ export type Carrito = Record<string, number>;
 
 export type Linea = { clave: string; codigo: string; nombre: string; detalle: string; cantidad: number; precio: number; kg: number; subtotal: number; aprox: boolean };
 
-export function linea(clave: string, cantidad: number, prod: Producto | undefined, modo: Modo): Linea | null {
+export function linea(clave: string, cantidad: number, prod: Producto | undefined, modo: Modo, viejas = false): Linea | null {
   if (!prod || !(cantidad > 0)) return null;
   const [, pres] = clave.split('|');
   if (modo === 'may') {
@@ -168,7 +178,7 @@ export function linea(clave: string, cantidad: number, prod: Producto | undefine
   const n = Math.floor(cantidad);
   if (n <= 0) return null;
   if (pres) {
-    const ps = presentaciones(prod).find((x) => x.k === pres);
+    const ps = presentaciones(prod, viejas).find((x) => x.k === pres);
     if (!ps) return null;
     return { clave, codigo: prod.codigo, nombre: prod.nombre, detalle: `${n} × ${ps.l}`, cantidad: n, precio: ps.precio, kg: ps.kg * n, subtotal: ps.precio * n, aprox: !!ps.aprox };
   }
@@ -202,9 +212,9 @@ export type Totales = {
   faltaMinimo: number;
 };
 
-export function calcular(carrito: Carrito, productos: Record<string, Producto>, modo: Modo, cfg: Config, opts: { cupon?: Cupon | null; entrega?: 'retiro' | 'envio' | 'reparto'; zona?: Zona | null; precios?: Record<string, number> }): Totales {
+export function calcular(carrito: Carrito, productos: Record<string, Producto>, modo: Modo, cfg: Config, opts: { cupon?: Cupon | null; entrega?: 'retiro' | 'envio' | 'reparto'; zona?: Zona | null; precios?: Record<string, number>; viejas?: boolean }): Totales {
   const lineas = Object.entries(carrito)
-    .map(([k, q]) => linea(k, q, productos[k.split('|')[0]], modo))
+    .map(([k, q]) => linea(k, q, productos[k.split('|')[0]], modo, opts.viejas))
     .filter((l): l is Linea => !!l)
     // Al editar un pedido, lo que ya estaba conserva el precio con que se pidió.
     .map((l) => (opts.precios && opts.precios[l.clave] !== undefined ? { ...l, precio: opts.precios[l.clave], subtotal: opts.precios[l.clave] * l.cantidad } : l));

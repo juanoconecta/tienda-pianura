@@ -17,7 +17,7 @@ export async function GET() {
     '- Venta por menor (precios finales con IVA) y por mayor para comercios con cuenta mayorista.',
     '- Por encargo: pedidos hasta el jueves 10:30, entrega el viernes. Retiro en Vila, envío o reparto.',
     '- Pago con Mercado Pago o transferencia.',
-    '- Quesos por ¼ kg, ½ kg, 1 kg u horma (hormas por peso real, con descuento).',
+    '- Quesos por fracción de horma: ¼, ½ u horma entera (Holanda y Reggianito también ⅛). Se cobran por peso real; horma entera y media horma con descuento.',
     `- Más info: ${NEGOCIO.web} · Instagram: ${NEGOCIO.instagram}`,
     '',
     ...fams.flatMap((f) => [`## ${f}`, ...ps.filter((p) => p.familia === f).map((p) => {
