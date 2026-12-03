@@ -34,3 +34,19 @@ export async function diaDeEntrega(q: string | undefined): Promise<{ fecha: stri
   fechas.sort();
   return { fecha, fechas };
 }
+
+export type PedidoPosterior = { id: number; cliente: { nombre?: string } | null; total: number; fecha_entrega: string; creado: string };
+
+/**
+ * Pedidos sin entregar que quedaron para una entrega posterior a `fecha`.
+ * Suele pasar con los que entran después del cierre (jueves 10:30): la tienda los manda a la semana
+ * siguiente, pero el dueño puede querer sumarlos a esta.
+ */
+export async function pedidosPosteriores(fecha: string): Promise<PedidoPosterior[]> {
+  const hoy = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  if (fecha < hoy) return [];
+  const sb = await supabaseServidor();
+  const { data } = await sb.from('pedidos').select('id,cliente,total,fecha_entrega,creado')
+    .gt('fecha_entrega', fecha).in('estado', ['Nuevo', 'Confirmado', 'Armando']).order('id');
+  return (data ?? []) as PedidoPosterior[];
+}

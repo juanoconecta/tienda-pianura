@@ -543,3 +543,5 @@ body.ver-privado .rotulos .rotulo .r-tel{display:block}
   .rotulo .r-ent,.rotulo .r-nom small,.rotulo .r-items span{color:#333}
   .rotulo .r-pie .ok,.rotulo .r-pie .cobrar{color:#000}
 }
+.posteriores ul{list-style:none;padding:0;margin:8px 0;display:flex;flex-direction:column;gap:8px}
+.posteriores li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
