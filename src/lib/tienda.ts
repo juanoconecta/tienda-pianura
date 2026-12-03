@@ -68,6 +68,8 @@ const r100 = (n: number) => Math.round(n / 100) * 100;
 
 /** Quesos que la fábrica también despacha en octavos de horma. */
 export const CON_OCTAVO = ['QHO', 'QRE'];
+/** Productos que la fábrica solo despacha por horma entera (la ricotta, desde dic. 2026). */
+export const SOLO_ENTERA = ['RIC'];
 
 /**
  * Presentaciones minoristas de un queso. La fábrica despacha por fracción de horma (¼, ½ y entera;
@@ -85,7 +87,9 @@ export function presentaciones(p: Producto, viejas = false): Presentacion[] {
   const hkg = num(p.kg_horma);
   if (!p.precio_horma || !hkg) return porKg;
   const a: Presentacion[] = viejas ? [...porKg] : [];
-  if (p.etiqueta_horma === 'Horma entera') {
+  if (SOLO_ENTERA.includes(p.codigo)) {
+    a.push({ k: 'H', l: 'Horma entera', kg: hkg, precio: num(p.precio_horma), aprox: true });
+  } else if (p.etiqueta_horma === 'Horma entera') {
     // ⅛ y ¼ de horma: al precio por kg. Media horma: 5 % menos. Horma entera: el precio de la lista (8 % menos).
     if (CON_OCTAVO.includes(p.codigo)) a.push({ k: 'o', l: '⅛ horma', kg: hkg / 8, precio: r100((hkg / 8) * num(p.precio_kg)), aprox: true });
     a.push({ k: 'q', l: '¼ horma', kg: hkg / 4, precio: r100((hkg / 4) * num(p.precio_kg)), aprox: true });
