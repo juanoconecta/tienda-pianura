@@ -47,7 +47,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   // Si el envío ya no está en la lista de zonas, se mantiene el costo que se cobró.
   const zona = ped.entrega === 'envio' ? ((zn.data as Zona | null) ?? { localidad: ped.cliente?.localidad ?? '', costo: num(ped.envio) }) : null;
 
-  const t = calcular(carrito, productos, ped.modo as Modo, cf.data as Config, { cupon: cu.data as Cupon | null, entrega: ped.entrega, zona, precios });
+  const t = calcular(carrito, productos, ped.modo as Modo, cf.data as Config, { cupon: cu.data as Cupon | null, entrega: ped.entrega, zona, precios, viejas: true });
   if (!t.lineas.length) return err('Ninguno de esos productos tiene precio cargado.');
 
   const totalViejo = num(ped.total);

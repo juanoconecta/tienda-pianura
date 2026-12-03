@@ -43,7 +43,7 @@ export function Tienda({ productos, config, modo, entrega, nombre }: { productos
       </section>
       {!may && (
         <div className="listbar">
-          <b>{config.lista_nombre}</b><span>Precios finales con IVA</span><span>Horma entera 8 % menos · ½ horma 5 % menos · peso real</span>
+          <b>{config.lista_nombre}</b><span>Precios finales con IVA</span><span>Quesos por ¼, ½ u horma entera · horma 8 % menos · ½ horma 5 % menos · peso real</span>
           <span>Pedidos hasta el {entrega.cierre} · entrega el {entrega.dia} {entrega.fecha}</span>
           {entrega.salto && <span>El {entrega.salto.fecha.slice(8)}/{entrega.salto.fecha.slice(5, 7)} no hay reparto ({entrega.salto.motivo})</span>}
         </div>

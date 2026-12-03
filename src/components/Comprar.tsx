@@ -6,7 +6,7 @@ import { CONTROLAR_STOCK, fmt, kgEnCarrito, num, presentaciones, type Producto }
 export function Comprar({ p, grande }: { p: Producto; grande?: boolean }) {
   const { carrito, modo, setCantidad } = useCarrito();
   const pres = modo === 'min' ? presentaciones(p) : [];
-  const [sel, setSel] = useState(pres.find((x) => x.k === 'm') ? 'm' : pres[0]?.k);
+  const [sel, setSel] = useState((pres.find((x) => x.k === 'q') || pres.find((x) => x.k === 'm') || pres[0])?.k);
   const selP = pres.find((x) => x.k === sel);
   const clave = modo === 'may' || !pres.length ? p.codigo : `${p.codigo}|${sel}`;
   const q = carrito[clave] || 0;
