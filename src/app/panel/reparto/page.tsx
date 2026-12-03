@@ -1,4 +1,5 @@
-import { diaDeEntrega, exigirPersonal } from '@/lib/panel';
+import { diaDeEntrega, exigirPersonal, pedidosPosteriores } from '@/lib/panel';
+import { SumarPosteriores } from '@/components/panel/SumarPosteriores';
 import { supabaseServidor } from '@/lib/supabase/server';
 import { fmt, num } from '@/lib/tienda';
 import { cargaPorProducto, detalleCarga, fechaLarga as larga, totalCarga, type LineaPedido } from '@/lib/fabrica';
@@ -20,6 +21,7 @@ export default async function Reparto({ searchParams }: { searchParams: Promise<
 
   const { data } = await sb.from('pedidos').select('id,modo,cliente,items,total,entrega,fecha_entrega,medio_pago,estado_pago,estado,notas').eq('fecha_entrega', fecha).neq('estado', 'Cancelado').order('id');
   const ps = (data ?? []) as P[];
+  const posteriores = await pedidosPosteriores(fecha);
 
   // Para cargar: total por producto y presentación.
   const cargaL = cargaPorProducto(ps);
@@ -45,6 +47,7 @@ export default async function Reparto({ searchParams }: { searchParams: Promise<
         </div>
         <button className="btn" type="submit">Ver</button>
       </form>
+      <SumarPosteriores fecha={fecha} ps={posteriores} />
       <div className="print-only"><h1>Pianura · Reparto del {larga(fecha)}</h1></div>
       <div className="kpis">
         <div className="kpi"><div className="l">Pedidos</div><div className="v">{ps.length}</div></div>

@@ -1,4 +1,4 @@
-import { diaDeEntrega, exigirPersonal } from '@/lib/panel';
+import { diaDeEntrega, exigirPersonal, pedidosPosteriores } from '@/lib/panel';
 import { supabaseServidor } from '@/lib/supabase/server';
 import { VistaFabrica, type PedidoFabrica } from '@/components/panel/VistaFabrica';
 
@@ -8,6 +8,9 @@ export default async function Fabrica({ searchParams }: { searchParams: Promise<
   await exigirPersonal(true);
   const sb = await supabaseServidor();
   const { fecha, fechas } = await diaDeEntrega((await searchParams).fecha);
-  const { data } = await sb.from('pedidos').select('id,modo,cliente,items,total,entrega,medio_pago,estado_pago,estado,notas').eq('fecha_entrega', fecha).neq('estado', 'Cancelado').order('id');
-  return <VistaFabrica fecha={fecha} fechas={fechas} ps={(data ?? []) as PedidoFabrica[]} />;
+  const [{ data }, posteriores] = await Promise.all([
+    sb.from('pedidos').select('id,modo,cliente,items,total,entrega,medio_pago,estado_pago,estado,notas').eq('fecha_entrega', fecha).neq('estado', 'Cancelado').order('id'),
+    pedidosPosteriores(fecha),
+  ]);
+  return <VistaFabrica fecha={fecha} fechas={fechas} ps={(data ?? []) as PedidoFabrica[]} posteriores={posteriores} />;
 }

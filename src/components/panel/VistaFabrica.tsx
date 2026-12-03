@@ -1,6 +1,8 @@
 import { faltaCobrar, fmt, num, pagadoAntes, sinMarcaPago } from '@/lib/tienda';
 import { cargaPorProducto, detalleCarga, fechaLarga, totalCarga, type LineaPedido } from '@/lib/fabrica';
 import { AccionesFabrica, ImprimirSolo, MostrarPrivado } from './AccionesFabrica';
+import { SumarPosteriores } from './SumarPosteriores';
+import type { PedidoPosterior } from '@/lib/panel';
 
 export type PedidoFabrica = {
   id: number; modo: string; cliente: { nombre?: string; telefono?: string; direccion?: string; localidad?: string };
@@ -17,7 +19,7 @@ function cobro(p: PedidoFabrica) {
   return { t: `COBRAR ${fmt(faltaCobrar(p))}${antes ? ` (ya pagó ${fmt(antes)})` : ''}`, c: 'cobrar' };
 }
 
-export function VistaFabrica({ fecha, fechas, ps }: { fecha: string; fechas: string[]; ps: PedidoFabrica[] }) {
+export function VistaFabrica({ fecha, fechas, ps, posteriores = [] }: { fecha: string; fechas: string[]; ps: PedidoFabrica[]; posteriores?: PedidoPosterior[] }) {
   const carga = cargaPorProducto(ps);
   const kg = carga.reduce((a, c) => a + c.kg, 0);
   const nuevos = ps.filter((p) => p.estado === 'Nuevo').map((p) => p.id);
@@ -51,6 +53,7 @@ export function VistaFabrica({ fecha, fechas, ps }: { fecha: string; fechas: str
         </div>
         <button className="btn" type="submit">Ver</button>
       </form>
+      <SumarPosteriores fecha={fecha} ps={posteriores} />
 
       {!ps.length && <div className="box"><b>No hay pedidos para ese día.</b></div>}
       {ps.length > 0 && (
