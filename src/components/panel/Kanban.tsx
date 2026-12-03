@@ -1,11 +1,12 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { supabaseNavegador } from '@/lib/supabase/client';
-import { ESTADOS, fmt, waNumero } from '@/lib/tienda';
+import { ESTADOS, faltaCobrar, fmt, pagadoAntes, sinMarcaPago, waNumero, type Producto } from '@/lib/tienda';
+import { EditarPedido } from './EditarPedido';
 
 export type PedidoK = {
   id: number; codigo: string; modo: string; cliente: { nombre?: string; telefono?: string; direccion?: string; localidad?: string };
-  items: { nombre: string; detalle: string }[]; total: number; entrega: string; fecha_entrega: string | null;
+  items: { clave?: string; codigo: string; nombre: string; detalle: string; cantidad: number }[]; total: number; entrega: string; fecha_entrega: string | null;
   medio_pago: string; estado_pago: string; estado: string; comprobante: string | null; notas: string | null; creado: string;
 };
 
@@ -17,12 +18,13 @@ function avisoEnCamino(p: PedidoK) {
   const nombre = (p.cliente?.nombre || '').split(' ')[0];
   const sitio = (process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : '')).replace(/\/$/, '');
   const donde = p.entrega === 'retiro' ? 'ya está listo para retirar' : `ya está en camino${p.cliente?.direccion ? ` a ${p.cliente.direccion}${p.cliente.localidad ? ', ' + p.cliente.localidad : ''}` : ''}`;
-  const pago = p.estado_pago === 'pagado' ? 'Ya está pagado.' : `Total a abonar: ${fmt(Number(p.total))}.`;
+  const pago = p.estado_pago === 'pagado' ? 'Ya está pagado.' : pagadoAntes(p.notas) ? `Ya pagaste ${fmt(pagadoAntes(p.notas))}; falta abonar ${fmt(faltaCobrar(p))} por lo que agregaste.` : `Total a abonar: ${fmt(Number(p.total))}.`;
   const txt = `¡Hola${nombre ? ' ' + nombre : ''}! Te escribimos de Tienda Pianura. Tu pedido #${p.id} ${donde}. ${pago}\nPodés seguirlo acá: ${sitio}/pedido/${p.codigo}\n¡Gracias por elegirnos!`;
   return `https://wa.me/${waNumero(p.cliente?.telefono || '')}?text=${encodeURIComponent(txt)}`;
 }
 
-export function Kanban({ inicial }: { inicial: PedidoK[] }) {
+export function Kanban({ inicial, productos = [], puedeEditar = false }: { inicial: PedidoK[]; productos?: Producto[]; puedeEditar?: boolean }) {
+  const [editando, setEditando] = useState<PedidoK | null>(null);
   const [ps, setPs] = useState(inicial);
   const [nuevos, setNuevos] = useState<number[]>([]);
   const [filtro, setFiltro] = useState<'todos' | 'min' | 'may'>('todos');
@@ -73,12 +75,13 @@ export function Kanban({ inicial }: { inicial: PedidoK[] }) {
                   <div><b>{p.cliente?.nombre}</b>{p.cliente?.telefono && <> · <a href={`https://wa.me/${waNumero(p.cliente.telefono)}`} target="_blank" rel="noopener">{p.cliente.telefono}</a></>}</div>
                   <div className="items">{(p.items || []).map((l) => `${l.nombre} (${l.detalle})`).join(' · ')}</div>
                   <div className="meta">{ENTREGA[p.entrega]}{p.entrega === 'envio' ? `: ${p.cliente?.direccion || ''}, ${p.cliente?.localidad || ''}` : ''}{p.fecha_entrega ? ` · ${p.fecha_entrega.slice(8)}/${p.fecha_entrega.slice(5, 7)}` : ''}</div>
-                  {p.notas && <div className="meta">Nota: {p.notas}</div>}
-                  <div><span className={'pill ' + (p.estado_pago === 'pagado' ? 'g' : 'w')}>{MEDIO[p.medio_pago]} · {p.estado_pago === 'pagado' ? 'pagado' : 'pendiente'}</span></div>
+                  {sinMarcaPago(p.notas) && <div className="meta">Nota: {sinMarcaPago(p.notas)}</div>}
+                  <div><span className={'pill ' + (p.estado_pago === 'pagado' ? 'g' : 'w')}>{MEDIO[p.medio_pago]} · {p.estado_pago === 'pagado' ? 'pagado' : pagadoAntes(p.notas) ? `pagó ${fmt(pagadoAntes(p.notas))}, falta ${fmt(faltaCobrar(p))}` : 'pendiente'}</span></div>
                   {e === 'En camino' && p.cliente?.telefono && <a className="btn wa" href={avisoEnCamino(p)} target="_blank" rel="noopener">Avisar por WhatsApp</a>}
                   <div className="acts">
                     {i < ESTADOS.length - 1 && <button className="adv" type="button" onClick={() => cambiar(p, { estado: ESTADOS[i + 1] })}>Pasar a {ESTADOS[i + 1]}</button>}
-                    {p.estado_pago !== 'pagado' && <button className="adv" type="button" onClick={() => cambiar(p, { estado_pago: 'pagado' })}>Marcar pagado</button>}
+                    {p.estado_pago !== 'pagado' && <button className="adv" type="button" onClick={() => cambiar(p, { estado_pago: 'pagado', notas: sinMarcaPago(p.notas) })}>{pagadoAntes(p.notas) ? `Cobré la diferencia` : 'Marcar pagado'}</button>}
+                    {puedeEditar && <button className="adv" type="button" onClick={() => setEditando(p)}>Editar productos</button>}
                     {p.comprobante && <button className="adv" type="button" onClick={() => verComprobante(p.comprobante!)}>Comprobante</button>}
                     {i > 0 && <button className="adv" type="button" onClick={() => cambiar(p, { estado: ESTADOS[i - 1] })}>Volver</button>}
                     {e !== 'Entregado' && <button className="adv" type="button" onClick={() => { if (confirm(`¿Cancelar el pedido #${p.id}?${p.estado_pago === 'pagado' && p.medio_pago === 'mp' ? '\n\nOjo: ya está pagado por Mercado Pago. La devolución de la plata se hace desde tu cuenta de Mercado Pago.' : ''}`)) cambiar(p, { estado: 'Cancelado' }); }}>Cancelar</button>}
@@ -89,6 +92,7 @@ export function Kanban({ inicial }: { inicial: PedidoK[] }) {
           );
         })}
       </div>
+      {editando && <EditarPedido pedido={editando} productos={productos} onClose={(aviso) => { setEditando(null); if (aviso) setMsg(aviso); }} />}
       {cancelados.length > 0 && <p className="hint" style={{ marginTop: 12 }}>Cancelados: {cancelados.map((p) => `#${p.id}`).join(', ')}</p>}
     </>
   );

@@ -503,3 +503,8 @@ html[data-intro] .intro{display:grid;place-items:center;position:fixed;inset:0;z
 .legal form.box,.legal .ok-box{margin-block:18px}
 .legal textarea{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:10px 12px;font:inherit;resize:vertical}
 .tramite{font-size:20px;letter-spacing:.08em;color:var(--accent-text)}
+/* Editar pedido (dueño) */
+.editar-pedido{width:min(520px,calc(100% - 32px))}
+.ep-add{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.ep-add select{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--surface);color:var(--ink);font:inherit}
+.ep-tot{display:flex;flex-direction:column;gap:4px;margin-top:6px;font-size:13.5px}
