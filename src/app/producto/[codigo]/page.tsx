@@ -4,7 +4,7 @@ import { cargarTienda, modoDe, perfilActual } from '@/lib/datos';
 import { Comprar } from '@/components/Comprar';
 import { BarraCarrito } from '@/components/BarraCarrito';
 import { jsonProducto, ld } from '@/lib/seo';
-import { CON_OCTAVO, CONTROLAR_STOCK, fmt, num, precioMinorista, tinta, visibleEn, esCombo, detalleCombo, precioSuelto } from '@/lib/tienda';
+import { CON_OCTAVO, SOLO_ENTERA, CONTROLAR_STOCK, fmt, num, precioMinorista, tinta, visibleEn, esCombo, detalleCombo, precioSuelto } from '@/lib/tienda';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,7 +43,7 @@ export default async function Ficha({ params }: { params: Promise<{ codigo: stri
   const rel = datos.productos.filter((x) => x.familia === p.familia && x.codigo !== p.codigo && visibleEn(x, modo)).slice(0, 3);
   const pres = may ? (p.unidad === 'kg' ? `Horma de ${String(num(p.paso_mayorista)).replace('.', ',')} kg aprox. Se vende por horma.` : `Se vende por ${p.envase_mayorista || 'unidad'}.`)
     : esCombo(p) ? `Combo: ${detalleCombo(p, idx)}.${precioSuelto(p, idx) > precioMinorista(p) ? ` Por separado sale ${fmt(precioSuelto(p, idx))}.` : ''}`
-    : p.unidad === 'kg' ? (p.precio_horma && p.kg_horma ? (p.etiqueta_horma === 'Horma entera' ? `Por fracción de horma: ${CON_OCTAVO.includes(p.codigo) ? '⅛, ' : ''}¼, ½ o entera. Horma entera 8 % menos y ½ horma 5 % menos. Se cobra por peso real.` : `Por ${p.etiqueta_horma.toLowerCase()}. Se cobra por peso real.`) : '¼ kg, ½ kg o 1 kg.') : 'Por unidad. Precio final con IVA.';
+    : p.unidad === 'kg' ? (p.precio_horma && p.kg_horma ? (SOLO_ENTERA.includes(p.codigo) ? 'Solo por horma entera. Horma entera 8 % menos. Se cobra por peso real.' : p.etiqueta_horma === 'Horma entera' ? `Por fracción de horma: ${CON_OCTAVO.includes(p.codigo) ? '⅛, ' : ''}¼, ½ o entera. Horma entera 8 % menos y ½ horma 5 % menos. Se cobra por peso real.` : `Por ${p.etiqueta_horma.toLowerCase()}. Se cobra por peso real.`) : '¼ kg, ½ kg o 1 kg.') : 'Por unidad. Precio final con IVA.';
   return (
     <main className="store wrap">
       {!may && <script type="application/ld+json" dangerouslySetInnerHTML={ld(jsonProducto(p))} />}
