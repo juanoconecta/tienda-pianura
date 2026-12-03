@@ -202,10 +202,12 @@ export type Totales = {
   faltaMinimo: number;
 };
 
-export function calcular(carrito: Carrito, productos: Record<string, Producto>, modo: Modo, cfg: Config, opts: { cupon?: Cupon | null; entrega?: 'retiro' | 'envio' | 'reparto'; zona?: Zona | null }): Totales {
+export function calcular(carrito: Carrito, productos: Record<string, Producto>, modo: Modo, cfg: Config, opts: { cupon?: Cupon | null; entrega?: 'retiro' | 'envio' | 'reparto'; zona?: Zona | null; precios?: Record<string, number> }): Totales {
   const lineas = Object.entries(carrito)
     .map(([k, q]) => linea(k, q, productos[k.split('|')[0]], modo))
-    .filter((l): l is Linea => !!l);
+    .filter((l): l is Linea => !!l)
+    // Al editar un pedido, lo que ya estaba conserva el precio con que se pidió.
+    .map((l) => (opts.precios && opts.precios[l.clave] !== undefined ? { ...l, precio: opts.precios[l.clave], subtotal: opts.precios[l.clave] * l.cantidad } : l));
   const subtotal = lineas.reduce((a, l) => a + l.subtotal, 0);
   const kg = lineas.reduce((a, l) => a + l.kg, 0);
   const cupon = opts.cupon && (!opts.cupon.solo || opts.cupon.solo === modo) ? opts.cupon : null;
@@ -249,6 +251,17 @@ export function proximaEntrega(cfg: Pick<Config, 'cierre_dia' | 'cierre_hora' | 
 }
 
 export const ESTADOS = ['Nuevo', 'Confirmado', 'Armando', 'En camino', 'Entregado'] as const;
+
+/** Cuando el dueño agranda un pedido ya pagado, en las notas queda "[Ya pagó: $ 10.000]" y el pedido vuelve a pendiente. */
+const MARCA_PAGO = /\s*\[Ya pagó: \$ ([\d.]+)\]/;
+export function pagadoAntes(notas: string | null | undefined) {
+  const m = MARCA_PAGO.exec(notas || '');
+  return m ? Number(m[1].replace(/\./g, '')) : 0;
+}
+export const sinMarcaPago = (notas: string | null | undefined) => (notas || '').replace(MARCA_PAGO, '').trim() || null;
+export const conMarcaPago = (notas: string | null | undefined, monto: number) => `${sinMarcaPago(notas) ?? ''} [Ya pagó: ${fmt(monto)}]`.trim();
+/** Lo que falta cobrar de un pedido (total menos lo que ya pagó antes de un cambio). */
+export const faltaCobrar = (p: { total: number; estado_pago: string; notas?: string | null }) => (p.estado_pago === 'pagado' ? 0 : Math.max(0, Number(p.total) - pagadoAntes(p.notas)));
 
 /** Celular argentino a formato de WhatsApp (549 + área + número, sin 0 ni 15). */
 export function waNumero(tel: string) {

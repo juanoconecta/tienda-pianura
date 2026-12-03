@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { fmt, ESTADOS } from '@/lib/tienda';
+import { fmt, ESTADOS, faltaCobrar, pagadoAntes } from '@/lib/tienda';
 import { SubirComprobante } from '@/components/SubirComprobante';
 import { Copiar } from '@/components/Copiar';
 import { Repetir } from '@/components/Repetir';
@@ -15,7 +15,7 @@ export default async function Pedido({ params }: { params: Promise<{ codigo: str
   if (!/^[0-9a-f-]{36}$/i.test(codigo)) notFound();
   const sb = supabaseAdmin();
   const [{ data: p }, { data: cfg }] = await Promise.all([
-    sb.from('pedidos').select('id,modo,cliente,items,subtotal,descuento,cupon,iva,envio,total,entrega,fecha_entrega,medio_pago,estado_pago,estado,comprobante,creado').eq('codigo', codigo).maybeSingle(),
+    sb.from('pedidos').select('id,modo,cliente,items,subtotal,descuento,cupon,iva,envio,total,entrega,fecha_entrega,medio_pago,estado_pago,estado,comprobante,notas,creado').eq('codigo', codigo).maybeSingle(),
     sb.from('config').select('banco_alias,banco_cbu,banco_titular,banco_cuit,banco_nombre,whatsapp').eq('id', 1).single(),
   ]);
   if (!p) notFound();
@@ -24,6 +24,7 @@ export default async function Pedido({ params }: { params: Promise<{ codigo: str
   const fecha = f ? f.toLocaleDateString('es-AR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'UTC' }) : '';
   const paso = p.estado === 'Cancelado' ? -1 : ESTADOS.indexOf(p.estado);
   const pagado = p.estado_pago === 'pagado';
+  const antes = pagadoAntes(p.notas);
   const wa = cfg?.whatsapp ? `https://wa.me/${String(cfg.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(`Hola, les escribo por el pedido #${p.id}.`)}` : '';
 
   return (
@@ -59,11 +60,11 @@ export default async function Pedido({ params }: { params: Promise<{ codigo: str
           <div className="note"><b>Pago acreditado.</b> Ya está todo listo de tu lado.</div>
         ) : p.medio_pago === 'cuenta' ? (
           <div className="note">Lo cargamos a tu cuenta corriente.</div>
-        ) : p.medio_pago === 'mp' ? (
+        ) : p.medio_pago === 'mp' && !antes ? (
           <div className="note">Si ya pagaste con Mercado Pago, la acreditación puede tardar unos minutos. Esta página se actualiza sola al volver a entrar.</div>
         ) : (
           <>
-            <p className="meta" style={{ marginTop: 0 }}>Transferí <b>{fmt(p.total)}</b> a esta cuenta y subí el comprobante.</p>
+            <p className="meta" style={{ marginTop: 0 }}>{antes ? <>Ya pagaste {fmt(antes)}. Por lo que agregamos a tu pedido, transferí <b>{fmt(faltaCobrar(p))}</b> a esta cuenta y subí el comprobante.</> : <>Transferí <b>{fmt(p.total)}</b> a esta cuenta y subí el comprobante.</>}</p>
             <div className="bank">
               {cfg?.banco_alias && <div className="bank-row"><span>Alias</span><b className="mono">{cfg.banco_alias}</b><Copiar texto={cfg.banco_alias} /></div>}
               {cfg?.banco_cbu && <div className="bank-row"><span>CBU</span><b className="mono">{cfg.banco_cbu}</b><Copiar texto={cfg.banco_cbu} /></div>}
@@ -72,7 +73,7 @@ export default async function Pedido({ params }: { params: Promise<{ codigo: str
               {cfg?.banco_nombre && <div className="bank-row"><span>Banco</span><b>{cfg.banco_nombre}</b></div>}
               {!cfg?.banco_alias && !cfg?.banco_cbu && <div className="meta">Los datos bancarios todavía no están cargados. Te los pasamos por WhatsApp.</div>}
             </div>
-            {p.comprobante ? <div className="note" style={{ marginTop: 12 }}><b>Comprobante recibido.</b> Lo revisamos y confirmamos el pago.</div> : <SubirComprobante codigo={codigo} />}
+            {p.comprobante && !antes ? <div className="note" style={{ marginTop: 12 }}><b>Comprobante recibido.</b> Lo revisamos y confirmamos el pago.</div> : <SubirComprobante codigo={codigo} />}
           </>
         )}
         <p className="meta" style={{ marginTop: 14 }}>Guardá este link para ver cómo va tu pedido.</p>
