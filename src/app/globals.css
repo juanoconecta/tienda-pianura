@@ -508,3 +508,38 @@ html[data-intro] .intro{display:grid;place-items:center;position:fixed;inset:0;z
 .ep-add{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .ep-add select{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--surface);color:var(--ink);font:inherit}
 .ep-tot{display:flex;flex-direction:column;gap:4px;margin-top:6px;font-size:13.5px}
+
+/* Pasar a fábrica: pedido total y rótulos por cliente */
+.acciones-fabrica .botones{display:flex;flex-wrap:wrap;gap:8px}
+.fabrica .cab{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.fabrica .cab h3{margin:0}
+.rotulos{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:10px}
+.rotulo{border:2px dashed var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.rotulo .r-top{display:flex;align-items:baseline;gap:10px}
+.rotulo .r-num{font-size:26px;font-weight:800;color:var(--accent-text)}
+.rotulo .r-de{font-size:12px;font-weight:700;white-space:nowrap}
+.fabrica .check{display:flex;gap:8px;align-items:center;margin:8px 0 0;font-size:13px}
+.rotulo .r-ent{font-size:12px;color:var(--muted);text-align:right;margin-left:auto}
+.rotulo .r-nom{font-size:18px;font-weight:700;line-height:1.2}
+.rotulo .r-nom small{font-size:12px;font-weight:600;color:var(--muted)}
+.rotulo .r-dir,.rotulo .r-tel{font-size:13px}
+.rotulo .r-items{list-style:none;margin:6px 0 0;padding:6px 0 0;border-top:1px solid var(--line);font-size:13px}
+.rotulo .r-items span{color:var(--muted)}
+.rotulo .r-nota{font-size:12px;font-style:italic}
+.rotulo .r-pie{display:flex;justify-content:space-between;gap:8px;margin-top:auto;padding-top:6px;border-top:1px solid var(--line);font-size:13px}
+.rotulo .r-pie .ok{color:var(--good)}
+.rotulo .r-pie .cobrar{color:var(--crit)}
+.rotulos .rotulo .privado{display:none}
+body.ver-privado .rotulos .rotulo .r-pie{display:flex}
+body.ver-privado .rotulos .rotulo .r-tel{display:block}
+@media print{
+  body[data-imprimir=pedido] .parte-rotulos,body[data-imprimir=rotulos] .acciones-fabrica,body[data-imprimir=rotulos] .parte-pedido{display:none!important}
+  .parte-rotulos{border:0!important;padding:0!important}
+  .rotulos{grid-template-columns:1fr 1fr;gap:0}
+  .parte-pedido{break-before:page}
+  body[data-imprimir=pedido] .parte-pedido{break-before:auto}
+  .rotulo{border:1px dashed #000;border-radius:0;break-inside:avoid;color:#000}
+  .rotulo .r-num{color:#000}
+  .rotulo .r-ent,.rotulo .r-nom small,.rotulo .r-items span{color:#333}
+  .rotulo .r-pie .ok,.rotulo .r-pie .cobrar{color:#000}
+}

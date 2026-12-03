@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 const LINKS = [
   { href: '/panel', l: 'Tablero' },
   { href: '/panel/pedidos', l: 'Pedidos' },
+  { href: '/panel/fabrica', l: 'Pasar a fábrica', admin: true },
   { href: '/panel/reparto', l: 'Hoja de reparto' },
   { href: '/panel/recordatorio', l: 'Recordatorio de cierre' },
   { href: '/panel/productos', l: 'Productos y precios', admin: true },
