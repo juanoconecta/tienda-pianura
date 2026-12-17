@@ -120,18 +120,38 @@ export function precioSuelto(p: Producto, idx: Record<string, Producto>) {
   return (p.componentes ?? []).reduce((a, c) => {
     const x = idx[c.codigo];
     if (!x) return a;
-    return a + (x.unidad === 'kg' ? num(x.precio_kg) * num(c.cantidad) : num(x.precio_unidad) * num(c.cantidad));
+    const n = num(c.cantidad);
+    if (x.unidad !== 'kg') return a + num(x.precio_unidad) * n;
+    // Si coincide con una fracción de horma (±20 %), vale lo que cuesta esa fracción suelta en la tienda.
+    const f = presentaciones(x).find((pr) => pr.kg > 0 && Math.abs(pr.kg / n - 1) <= 0.2);
+    return a + (f ? f.precio : num(x.precio_kg) * n);
   }, 0);
 }
 
-/** Texto "½ kg Queso Cremoso + 2 Crema 200 cc". */
-export function detalleCombo(p: Producto, idx: Record<string, Producto>) {
+/** Peso aproximado para mostrar: "≈ 900 g", "≈ 1 kg", "≈ 3,5 kg". */
+function pesoAprox(kg: number) {
+  if (kg < 1) return `≈ ${Math.round((kg * 1000) / 50) * 50} g`;
+  return `≈ ${String(Math.round(kg * 10) / 10).replace('.', ',')} kg`;
+}
+
+const FRACCIONES: [number, string][] = [[1 / 8, '⅛ horma de'], [1 / 4, '¼ horma de'], [1 / 2, '½ horma de'], [1, 'Horma entera de']];
+
+/** Lo que trae un combo, una línea por producto: "¼ horma de Queso Port Salut (≈ 900 g)", "2 × Crema…". */
+export function itemsCombo(p: Producto, idx: Record<string, Producto>) {
   return (p.componentes ?? []).map((c) => {
     const x = idx[c.codigo];
     const n = num(c.cantidad);
-    const q = x?.unidad === 'kg' ? (n === 0.25 ? '¼ kg' : n === 0.5 ? '½ kg' : `${String(n).replace('.', ',')} kg`) : `${n} ×`;
-    return `${q} ${x?.nombre ?? c.codigo}`;
-  }).join(' + ');
+    const nombre = x?.nombre ?? c.codigo;
+    if (x?.unidad !== 'kg') return n === 1 ? nombre : `${n} × ${nombre}`;
+    const hkg = num(x.kg_horma);
+    // Si la cantidad coincide (±20 %) con una fracción de horma, se muestra como la despacha la fábrica.
+    const f = hkg > 0 ? FRACCIONES.find(([fr]) => Math.abs(n / hkg / fr - 1) <= 0.2) : undefined;
+    return f ? `${f[1]} ${nombre} (${pesoAprox(n)})` : `${nombre} (${pesoAprox(n)})`;
+  });
+}
+
+export function detalleCombo(p: Producto, idx: Record<string, Producto>) {
+  return itemsCombo(p, idx).join(' + ');
 }
 
 /** Combos con su stock calculado desde los componentes. */

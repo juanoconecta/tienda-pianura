@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Comprar } from './Comprar';
 import { BarraCarrito } from './BarraCarrito';
-import { COMBOS, CONTROLAR_STOCK, FAMILIAS, NAVIDAD_HASTA, detalleCombo, esCombo, fmt, num, precioMinorista, precioSuelto, tinta, visibleEn, type Config, type Modo, type Producto } from '@/lib/tienda';
+import { COMBOS, CONTROLAR_STOCK, FAMILIAS, NAVIDAD_HASTA, itemsCombo, esCombo, fmt, num, precioMinorista, precioSuelto, tinta, visibleEn, type Config, type Modo, type Producto } from '@/lib/tienda';
 
 export type Entrega = { dia: string; fecha: string; cierre: string; salto: { fecha: string; motivo: string } | null };
 
@@ -89,8 +89,12 @@ function BannerNavidad({ combos, idx, entrega }: { combos: Producto[]; idx: Reco
             const suelto = precioSuelto(p, idx);
             return (
               <a key={p.codigo} className="nav-combo" href={`/producto/${p.codigo}`}>
-                <span className="nav-img" style={{ backgroundImage: `url(${p.imagen})` }} />
-                <span className="nav-info"><b>{p.nombre}</b><span className="nav-precio">{fmt(precio)}</span>{suelto > precio && <small>Ahorrás {fmt(Math.round((suelto - precio) / 100) * 100)}</small>}</span>
+                <span className="nav-head">
+                  <span className="nav-img" style={{ backgroundImage: `url(${p.imagen})` }} />
+                  <span className="nav-info"><b>{p.nombre}</b><span className="nav-precio">{fmt(precio)}</span>{suelto > precio && <small>Ahorrás {fmt(Math.round((suelto - precio) / 100) * 100)}</small>}</span>
+                </span>
+                <span className="nav-trae">Trae:</span>
+                <ul className="nav-items">{itemsCombo(p, idx).map((t, i) => <li key={i}>{t}</li>)}</ul>
               </a>
             );
           })}
@@ -106,7 +110,7 @@ function Tarjeta({ p, modo, idx }: { p: Producto; modo: Modo; idx: Record<string
   const sinStock = CONTROLAR_STOCK && num(p.stock) <= 0;
   const combo = esCombo(p);
   const suelto = combo ? precioSuelto(p, idx) : 0;
-  const meta = combo ? detalleCombo(p, idx) : may ? (p.unidad === 'kg' ? `Horma ≈ ${String(num(p.paso_mayorista)).replace('.', ',')} kg · se vende por horma` : `Se vende por ${p.envase_mayorista || 'unidad'}`) : (p.unidad === 'kg' ? 'Elegí la presentación' : 'Precio final con IVA');
+  const meta = may ? (p.unidad === 'kg' ? `Horma ≈ ${String(num(p.paso_mayorista)).replace('.', ',')} kg · se vende por horma` : `Se vende por ${p.envase_mayorista || 'unidad'}`) : (p.unidad === 'kg' ? 'Elegí la presentación' : 'Precio final con IVA');
   return (
     <article className="card">
       <a className="swatch" href={`/producto/${p.codigo}`} aria-label={`Ver ${p.nombre}`} style={{ backgroundImage: `url(${p.imagen})` }}>
@@ -115,8 +119,8 @@ function Tarjeta({ p, modo, idx }: { p: Producto; modo: Modo; idx: Record<string
       <div className="card-b">
         <h4><a className="plink" href={`/producto/${p.codigo}`}>{p.nombre}</a></h4>
         <div className="price">{fmt(precio)}<small>{p.unidad === 'kg' ? '/kg' : '/u'}{may ? ' + IVA' : ''}</small></div>
-        {combo && suelto > precio && <div className="ahorro">Ahorrás {fmt(suelto - precio)} <s>{fmt(suelto)}</s></div>}
-        <div className="meta">{meta}</div>
+        {combo && suelto > precio && <div className="ahorro">Ahorrás {fmt(Math.round((suelto - precio) / 100) * 100)} <s>{fmt(Math.round(suelto / 100) * 100)}</s></div>}
+        {combo ? <ul className="meta combo-items">{itemsCombo(p, idx).map((t, i) => <li key={i}>{t}</li>)}</ul> : <div className="meta">{meta}</div>}
         {sinStock ? <div className="stock-out">Agotado</div> : CONTROLAR_STOCK && num(p.stock) <= (p.unidad === 'kg' ? 10 : 12) ? <div className="stock-low">Quedan pocos</div> : null}
         <Comprar p={p} />
       </div>
