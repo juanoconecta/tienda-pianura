@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Comprar } from './Comprar';
 import { BarraCarrito } from './BarraCarrito';
-import { CONTROLAR_STOCK, FAMILIAS, detalleCombo, esCombo, fmt, num, precioMinorista, precioSuelto, tinta, visibleEn, type Config, type Modo, type Producto } from '@/lib/tienda';
+import { COMBOS, CONTROLAR_STOCK, FAMILIAS, NAVIDAD_HASTA, detalleCombo, esCombo, fmt, num, precioMinorista, precioSuelto, tinta, visibleEn, type Config, type Modo, type Producto } from '@/lib/tienda';
 
 export type Entrega = { dia: string; fecha: string; cierre: string; salto: { fecha: string; motivo: string } | null };
 
@@ -15,6 +15,7 @@ export function Tienda({ productos, config, modo, entrega, nombre }: { productos
   const idx = Object.fromEntries(productos.map((p) => [p.codigo, p]));
   return (
     <main className="store wrap">
+      {!may && hoyAR() <= NAVIDAD_HASTA && <BannerNavidad combos={lista.filter(esCombo)} idx={idx} entrega={entrega} />}
       <section className="hero">
         <div className="hero-main" style={{ backgroundImage: 'url(/img/hero.jpg)' }}>
           <span className="kick">{may ? 'Venta mayorista' : 'Lo simple, bien hecho'}</span>
@@ -48,18 +49,54 @@ export function Tienda({ productos, config, modo, entrega, nombre }: { productos
           {entrega.salto && <span>El {entrega.salto.fecha.slice(8)}/{entrega.salto.fecha.slice(5, 7)} no hay reparto ({entrega.salto.motivo})</span>}
         </div>
       )}
-      <div className="chips" role="group" aria-label="Categorías">
+      <div className="chips" id="productos" role="group" aria-label="Categorías">
         {['Todos', ...fams].map((f) => <button key={f} className="chip" type="button" aria-pressed={fam === f} onClick={() => setFam(f)}>{f}</button>)}
       </div>
       {lista.length === 0 && <div className="empty-state"><b>Todavía no hay productos publicados</b>Se cargan desde el panel.</div>}
       {ver.map((f) => (
-        <section key={f}>
+        <section key={f} id={f === COMBOS ? 'combos' : undefined}>
           <div className="cat-title">{f}</div>
           <div className="grid">{lista.filter((p) => p.familia === f).map((p) => <Tarjeta key={p.codigo} p={p} modo={modo} idx={idx} />)}</div>
         </section>
       ))}
       <BarraCarrito productos={productos} config={config} />
     </main>
+  );
+}
+
+/** Fecha de hoy en Argentina, AAAA-MM-DD. */
+const hoyAR = () => new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
+
+/** Banner de fiestas arriba de todo: se ve hasta NAVIDAD_HASTA y muestra los combos publicados. */
+function BannerNavidad({ combos, idx, entrega }: { combos: Producto[]; idx: Record<string, Producto>; entrega: Entrega }) {
+  const hay = combos.length > 0;
+  return (
+    <section className="navidad" aria-label="Combos navideños">
+      <div className="nav-top">
+        <div className="nav-txt">
+          <span className="nav-kick">Felices fiestas</span>
+          <div className="nav-script">Combos navideños</div>
+          <h2>La picada de las fiestas, lista para la mesa</h2>
+          <p>{hay ? `Quesos de Pianura en ${combos.length} combos para regalar o compartir, más baratos que comprar suelto.` : 'Quesos, cremas y dulce de leche de Pianura para la mesa de las fiestas.'} Pedí hasta el {entrega.cierre} y te lo llevamos el {entrega.dia} {entrega.fecha}.</p>
+          <a className="nav-btn" href={hay ? '#combos' : '#productos'}>{hay ? 'Ver los combos' : 'Ver productos'}</a>
+        </div>
+        <div className="nav-foto" style={{ backgroundImage: 'url(/img/navidad/banner.jpg)' }} role="img" aria-label="Quesos Pianura para las fiestas" />
+      </div>
+      {hay && (
+        <div className="nav-combos">
+          {combos.map((p) => {
+            const precio = precioMinorista(p);
+            const suelto = precioSuelto(p, idx);
+            return (
+              <a key={p.codigo} className="nav-combo" href={`/producto/${p.codigo}`}>
+                <span className="nav-img" style={{ backgroundImage: `url(${p.imagen})` }} />
+                <span className="nav-info"><b>{p.nombre}</b><span className="nav-precio">{fmt(precio)}</span>{suelto > precio && <small>Ahorrás {fmt(Math.round((suelto - precio) / 100) * 100)}</small>}</span>
+              </a>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
 

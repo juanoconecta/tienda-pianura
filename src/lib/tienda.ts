@@ -55,6 +55,8 @@ export type Zona = { localidad: string; costo: number };
 export type DiaSinEntrega = { fecha: string; motivo: string; fecha_alternativa: string | null };
 
 export const COMBOS = 'Combos y promos';
+/** Hasta qué día (inclusive) se ve el banner de Navidad en la portada. */
+export const NAVIDAD_HASTA = '2026-12-31';
 export const FAMILIAS = [COMBOS, 'Quesos blandos', 'Pasta hilada', 'Quesos semiduros', 'Quesos duros', 'Ricotta y crema', 'Dulce de leche'];
 
 export const num = (v: unknown) => (v === null || v === undefined ? 0 : Number(v));

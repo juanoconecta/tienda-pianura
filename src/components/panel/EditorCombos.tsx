@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { supabaseNavegador } from '@/lib/supabase/client';
 import { COMBOS, detalleCombo, esCombo, fmt, num, precioSuelto, stockCombo, type Componente, type Producto } from '@/lib/tienda';
 
-const IMAGENES = ['/img/quesosProd.jpg', '/img/blandos.jpg', '/img/semiduros.jpg', '/img/duros.jpg', '/img/ricota.jpg', '/img/cremas.jpg', '/img/cremaHome.jpg', '/img/dulces.jpg', '/img/ddlHome.jpg', '/img/hero.jpg'];
+const IMAGENES = ['/img/quesosProd.jpg', '/img/blandos.jpg', '/img/semiduros.jpg', '/img/duros.jpg', '/img/ricota.jpg', '/img/cremas.jpg', '/img/cremaHome.jpg', '/img/dulces.jpg', '/img/ddlHome.jpg', '/img/hero.jpg', '/img/navidad/combo-1.jpg', '/img/navidad/combo-2.jpg', '/img/navidad/combo-3.jpg', '/img/navidad/combo-4.jpg'];
 const CANT_KG = [0.25, 0.5, 1, 1.5, 2];
 
 type Form = { codigo: string | null; nombre: string; descripcion: string; precio: string; imagen: string; publicado: boolean; componentes: Componente[] };

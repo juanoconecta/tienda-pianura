@@ -48,6 +48,10 @@ const IMAGENES: Record<string, () => Promise<Buffer>> = {
   '/img/prod/C5L.jpg': () => readFile(join(process.cwd(), 'public/img/prod/C5L.jpg')),
   '/img/prod/D04.jpg': () => readFile(join(process.cwd(), 'public/img/prod/D04.jpg')),
   '/img/prod/D1K.jpg': () => readFile(join(process.cwd(), 'public/img/prod/D1K.jpg')),
+  '/img/navidad/combo-1.jpg': () => readFile(join(process.cwd(), 'public/img/navidad/combo-1.jpg')),
+  '/img/navidad/combo-2.jpg': () => readFile(join(process.cwd(), 'public/img/navidad/combo-2.jpg')),
+  '/img/navidad/combo-3.jpg': () => readFile(join(process.cwd(), 'public/img/navidad/combo-3.jpg')),
+  '/img/navidad/combo-4.jpg': () => readFile(join(process.cwd(), 'public/img/navidad/combo-4.jpg')),
 };
 
 /** Imagen de /public como data URL (las tarjetas no pueden pedir archivos por la red). */
